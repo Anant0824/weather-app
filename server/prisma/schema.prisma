@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int             @id @default(autoincrement())
+  email        String          @unique
+  passwordHash String
+  unitPref     String          @default("metric")
+  windPref     String          @default("kmh")
+  createdAt    DateTime        @default(now())
+  savedCities  SavedCity[]
+  searches     SearchHistory[]
+}
+
+model SavedCity {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  cityName     String
+  lat          Float
+  lon          Float
+  isDefault    Boolean  @default(false)
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, cityName])
+}
+
+model SearchHistory {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  cityName   String
+  searchedAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, searchedAt])
+}
+
+model WeatherCache {
+  cityKey     String   @id
+  payloadJson Json
+  fetchedAt   DateTime
+}
+
+model WeatherHistory {
+  id         Int      @id @default(autoincrement())
+  cityKey    String
+  date       String
+  temp       Float
+  humidity   Int
+  condition  String
+  recordedAt DateTime @default(now())
+
+  @@unique([cityKey, date])
+}
